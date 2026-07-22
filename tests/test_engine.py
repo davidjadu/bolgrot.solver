@@ -1,5 +1,3 @@
-from dataclasses import replace
-
 from bolgrot.engine import (
     Phase,
     Scenario,
@@ -18,15 +16,6 @@ from bolgrot.engine import (
 from bolgrot.scenarios import DEFAULT_SCENARIO, cut_corner_cells
 from bolgrot.solver import choose_strategy_action, list_strategies
 from bolgrot.strategies.turn_search import score_terminal_state
-from bolgrot.minigolem_engine import (
-    MinigolemPhase,
-    initial_minigolem_state,
-    minigolem_enemy_turn,
-    minigolem_legal_actions,
-    minigolem_player_action,
-    minigolem_set_sequence,
-    parse_ascii_map,
-)
 
 
 def test_chase_step_diagonal_when_exact_diagonal() -> None:
@@ -451,59 +440,3 @@ def test_killing_fire_with_blocked_push_loses() -> None:
     )
     result = player_action(state, {"kind": "move", "spell": "step", "target": (5, 5)})
     assert result.phase == Phase.LOST
-
-
-def test_minigolem_ascii_map_marks_floor_walls_start_and_goal() -> None:
-    scenario = parse_ascii_map((
-        "##G##",
-        "#oxo#",
-        "##P##",
-    ))
-    assert scenario.player_start == (2, 2)
-    assert scenario.goal == (2, 0)
-    assert (2, 1) in scenario.wall_cells
-    assert (1, 1) in scenario.floor_cells
-
-
-def test_minigolem_first_enemy_turn_predicts_without_damage_or_swap() -> None:
-    state = initial_minigolem_state()
-    passed = minigolem_player_action(state, {"kind": "pass"})
-    result = minigolem_enemy_turn(passed, ["salt", "blood", "gold", "salt", "blood", "gold", "salt", "blood"])
-    assert result.phase == MinigolemPhase.PLAYER
-    assert result.turn == 2
-    assert result.vitality == state.vitality
-    assert result.predictions[:3] == ("salt", "blood", "gold")
-
-
-def test_minigolem_second_enemy_turn_swaps_damages_and_places_block() -> None:
-    scenario = parse_ascii_map((
-        "ooGoo",
-        "ooooo",
-        "ooPoo",
-        "ooooo",
-        "ooooo",
-    ))
-    state = initial_minigolem_state(scenario)
-    predicted = minigolem_enemy_turn(minigolem_player_action(state, {"kind": "pass"}), ["blood"] * 8)
-    passed = minigolem_player_action(predicted, {"kind": "pass"})
-    result = minigolem_enemy_turn(passed)
-    assert result.vitality == state.vitality - 1
-    assert dict(result.golem_slots)["secular"] == "east"
-    assert (state.player_pos[0] - 1, state.player_pos[1]) in result.blocks
-
-
-def test_minigolem_can_gain_pm_and_push_block() -> None:
-    state = initial_minigolem_state()
-    gained = minigolem_player_action(state, {"kind": "spell", "spell": "gain_pm"})
-    assert gained.pm == state.pm + 1
-    assert gained.ap == state.ap - 1
-    blocked = minigolem_set_sequence(gained, [])
-    block_pos = (blocked.player_pos[0], blocked.player_pos[1] - 1)
-    target = (blocked.player_pos[0], blocked.player_pos[1] - 2)
-    if block_pos not in blocked.scenario.floor_cells or target not in blocked.scenario.floor_cells:
-        return
-    blocked = replace(blocked, blocks=frozenset({block_pos}), cooldowns=())
-    assert any(action.get("spell") == "push_block" for action in minigolem_legal_actions(blocked))
-    pushed = minigolem_player_action(blocked, {"kind": "spell", "spell": "push_block", "direction": (0, -1), "block": block_pos, "target": target})
-    assert block_pos not in pushed.blocks
-    assert target in pushed.blocks

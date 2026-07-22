@@ -1,10 +1,10 @@
-# Bolgrot Combat Simulator
+# Bolgrot Solver
 
-This is a small local web app for practicing / simulating the Bolgrot fire movement puzzle from Dofus.
+This is a small local web app for practicing the Bolgrot fire movement puzzle from Dofus.
 
 Important disclaimer: this project was vibe-coded extremely hard. It is not an official tool, not a polished product, and not guaranteed to perfectly reproduce every hidden Dofus priority rule. It is a practical helper built by iterating against observed behavior. If something differs from the real fight, trust the game and fix the simulator.
 
-## Ready-To-Use Player Setup
+## Player Setup
 
 This section is for players who just want help passing the fight.
 
@@ -26,14 +26,12 @@ Then open this in your browser:
 http://127.0.0.1:8000
 ```
 
-### 3. Use the Strategy Lab
-
-Go to the `Strategy Lab` tab.
+### 3. Use the solver
 
 Basic workflow:
 
-1. Use the debug tools to set the current board.
-2. Add fires with the fire tool.
+1. Use the edit tools to set the current board.
+2. Add fires with the Fire tool.
 3. Add pending spawns if needed with the pending spawn tool.
 4. Move the player/Bolgrot if your position differs.
 5. Click `Restore 10 AP` if the player has no AP.
@@ -42,7 +40,7 @@ Basic workflow:
 8. Repeat the shown moves in Dofus.
 9. After Bolgrot creates/spawns new fires in game, update the simulator and repeat.
 
-The simulator prints a small move trace. Normal arrows are normal steps; blue arrows are two-cell dash moves.
+The solver prints a small move trace. Normal labels are one-cell steps; blue labels are two-cell dash moves.
 
 ## Controls
 
@@ -53,10 +51,10 @@ The simulator prints a small move trace. Normal arrows are normal steps; blue ar
 - `Spawn`: only converts pending spawn cells into fires.
 - `Manual`: manually choose pending spawn cells.
 - `Copy Pattern`: copies selected spawn cells as Python tuple syntax.
-- Debug fire button: add/remove a fire.
-- Debug pending spawn button: add/remove pending spawn.
-- Debug player button: move the player.
-- Debug Bolgrot button: move Bolgrot.
+- Fire: add/remove a fire.
+- Spawn: add/remove a pending spawn.
+- Player: move the player.
+- Bolgrot: move Bolgrot.
 
 ## Developer Setup
 
@@ -85,7 +83,7 @@ bolgrot/
     base.py                 # Strategy abstract class and registry
     rule_based.py           # simple greedy baseline
     random_strategy.py      # random legal move baseline
-    turn_search.py          # full current-turn search
+    turn_search.py          # current-turn search
 
 web/
   index.html                # UI structure
@@ -137,10 +135,10 @@ To add a new strategy:
 
 It will then appear in the frontend strategy dropdown.
 
-## Current Limitations
+## Limitations
 
 - This is not official Dofus logic.
 - Some priority rules were inferred experimentally.
 - Spell 3 is not implemented.
-- Everything is local and in-memory; refreshing or restarting can lose current state.
+- Everything is local and in-memory; refreshing or restarting resets the state.
 - The UI is vanilla JavaScript.

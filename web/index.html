@@ -3,149 +3,84 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Dofus Combat Simulator</title>
-    <link rel="stylesheet" href="/styles.css?v=12" />
+    <title>Bolgrot Solver</title>
+    <link rel="stylesheet" href="/styles.css?v=1" />
   </head>
   <body>
     <main class="shell">
       <section class="hero">
-        <p class="eyebrow">Dofus-inspired tactical sandbox</p>
-        <h1>Dofus Combat Simulator</h1>
-        <p>
-          Deterministic Python engine, browser controls, and a baseline solver
-          ready to be replaced by evolutionary agents.
-        </p>
+        <p class="eyebrow">Dofus Bolgrot helper</p>
+        <h1>Bolgrot Solver</h1>
+        <p>Set the current fight state, restore AP if needed, then use Turn search and Auto Turn.</p>
       </section>
 
       <section class="panel">
-        <div class="tabs">
-          <button id="tab-sandbox" class="tab-active">Sandbox</button>
-          <button id="tab-strategy">Strategy Lab</button>
-        </div>
         <div class="toolbar">
-          <label class="fight-picker">
-            Fight
-            <select id="fight-select">
-              <option value="bolgrot">Bolgrot</option>
-              <option value="minigolem">Minigolem</option>
-            </select>
-          </label>
           <button id="reset">Reset</button>
           <button id="undo">Go Back</button>
           <button id="debug-coords">Show Coords</button>
+          <button id="restore-player">Restore 10 AP</button>
         </div>
+
         <div id="status" class="status"></div>
-        <div id="sandbox-view" class="layout">
-          <div id="board" class="board" aria-label="Combat board"></div>
+
+        <div class="layout">
+          <div id="board" class="board" aria-label="Bolgrot board"></div>
+
           <aside class="side">
-            <div class="control-columns">
-              <section class="control-card">
-                <h2>Player</h2>
-                <div class="action-groups">
-                  <section>
-                    <h3>Strategy</h3>
-                    <div class="strategy-row">
-                      <select id="strategy"></select>
-                      <button id="strategy-step">Do Move</button>
-                    </div>
-                    <button id="auto-turn" class="auto-turn">Auto Turn</button>
-                    <div id="turn-trace" class="turn-trace" aria-label="Auto turn move trace"></div>
-                  </section>
-                  <section>
-                    <h3 id="step-title">Step</h3>
-                    <div id="step-actions" class="move-pad"></div>
-                  </section>
-                  <section id="dash-section">
-                    <h3>Dash 2</h3>
-                    <div id="dash-2-actions" class="move-pad"></div>
-                  </section>
-                  <section id="minigolem-spells" class="hidden">
-                    <h3>Spells</h3>
-                    <button id="gain-pm-action" class="spawn-action">Gain 1 PM</button>
-                    <h3>Push Block</h3>
-                    <div id="push-actions" class="move-pad"></div>
-                  </section>
-                  <button id="pass-action" class="pass-action">Pass turn</button>
-                </div>
-              </section>
-
-              <section id="bolgrot-controls" class="control-card">
-                <h2>Bolgrot</h2>
-                <button id="bolgrot-turn" class="spawn-action">Bolgrot Turn</button>
-                <button id="bolgrot-spawn" class="spawn-action">Spawn</button>
-                <h3>Patterns</h3>
-                <div id="pattern-actions" class="pattern-grid"></div>
-                <h3>Manual Spawns</h3>
-                <p id="manual-help" class="hint">Click Manual, choose cells on the board, then confirm.</p>
-                <div class="manual-row">
-                  <button id="manual-mode">Manual</button>
-                  <button id="manual-confirm">Confirm</button>
-                  <button id="manual-clear">Clear</button>
-                </div>
-                <button id="copy-pattern" class="copy-pattern">Copy Pattern</button>
-                <textarea id="pattern-output" class="pattern-output" rows="3" readonly></textarea>
-                <div id="manual-count" class="hint">0 selected</div>
-              </section>
-
-              <section id="minigolem-controls" class="control-card hidden">
-                <h2>Minigolem</h2>
-                <button id="minigolem-turn" class="spawn-action">Enemy Turn</button>
-                <h3>Prediction Queue</h3>
-                <div id="minigolem-sequence" class="sequence-row"></div>
-                <div class="manual-row">
-                  <button id="seq-salt">Salt</button>
-                  <button id="seq-blood">Blood</button>
-                  <button id="seq-gold">Gold</button>
-                </div>
-                <div class="manual-row">
-                  <button id="seq-random-8">Random 8</button>
-                  <button id="seq-random-4">Random 4</button>
-                  <button id="seq-clear">Clear</button>
-                </div>
-                <p id="minigolem-slots" class="hint"></p>
-              </section>
-            </div>
-            <section class="debug-card">
-              <h2>Debug Edit</h2>
-              <div id="debug-tools" class="debug-tools">
-                <button data-tool="fire" title="Toggle fire">🔥</button>
-                <button data-tool="spawn" title="Toggle pending spawn">✦</button>
-                <button data-tool="player" title="Move player">●</button>
-                <button data-tool="bolgrot" title="Move Bolgrot">●</button>
+            <section class="control-card">
+              <h2>Solver</h2>
+              <div class="strategy-row">
+                <select id="strategy"></select>
+                <button id="strategy-step">Do Move</button>
               </div>
-              <p id="debug-help" class="hint">Choose a debug tool, then click a board cell.</p>
+              <button id="auto-turn" class="auto-turn">Auto Turn</button>
+              <div id="turn-trace" class="turn-trace" aria-label="Auto turn move trace"></div>
             </section>
+
+            <section class="control-card">
+              <h2>Manual Moves</h2>
+              <h3>Step</h3>
+              <div id="step-actions" class="move-pad"></div>
+              <h3>Dash 2</h3>
+              <div id="dash-2-actions" class="move-pad"></div>
+              <button id="pass-action" class="pass-action">Pass turn</button>
+            </section>
+
+            <section class="control-card">
+              <h2>Bolgrot</h2>
+              <button id="bolgrot-turn" class="spawn-action">Bolgrot Turn</button>
+              <button id="bolgrot-spawn" class="spawn-action">Spawn</button>
+              <h3>Patterns</h3>
+              <div id="pattern-actions" class="pattern-grid"></div>
+              <h3>Manual Spawns</h3>
+              <div class="manual-row">
+                <button id="manual-mode">Manual</button>
+                <button id="manual-confirm">Confirm</button>
+                <button id="manual-clear">Clear</button>
+              </div>
+              <button id="copy-pattern" class="copy-pattern">Copy Pattern</button>
+              <textarea id="pattern-output" class="pattern-output" rows="3" readonly></textarea>
+              <div id="manual-count" class="hint">0 selected</div>
+            </section>
+
+            <section class="debug-card">
+              <h2>Edit Board</h2>
+              <div id="debug-tools" class="debug-tools">
+                <button data-tool="fire" title="Toggle fire">Fire</button>
+                <button data-tool="spawn" title="Toggle pending spawn">Spawn</button>
+                <button data-tool="player" title="Move player">Player</button>
+                <button data-tool="bolgrot" title="Move Bolgrot">Bolgrot</button>
+              </div>
+              <p id="debug-help" class="hint">Choose a tool, then click a board cell.</p>
+            </section>
+
             <h2>Log</h2>
             <ol id="log" class="log"></ol>
           </aside>
         </div>
-        <div id="strategy-view" class="strategy-layout hidden">
-          <div id="strategy-board" class="board" aria-label="Strategy test board"></div>
-          <aside class="side compact-side">
-            <section class="control-card">
-              <h2>Strategy</h2>
-              <div class="strategy-row">
-                <select id="lab-strategy"></select>
-                <button id="lab-strategy-step">Do Move</button>
-              </div>
-              <button id="lab-auto-turn" class="auto-turn">Auto Turn</button>
-              <button id="lab-restore-player" class="auto-turn">Restore 10 AP</button>
-              <div id="lab-turn-trace" class="turn-trace" aria-label="Strategy lab move trace"></div>
-            </section>
-            <section class="debug-card">
-              <h2>Debug Edit</h2>
-              <div id="lab-debug-tools" class="debug-tools">
-                <button data-tool="fire" title="Toggle fire">🔥</button>
-                <button data-tool="spawn" title="Toggle pending spawn">✦</button>
-                <button data-tool="player" title="Move player">●</button>
-                <button data-tool="bolgrot" title="Move Bolgrot">●</button>
-              </div>
-              <p id="lab-debug-help" class="hint">Choose a debug tool, then click a board cell.</p>
-            </section>
-          </aside>
-        </div>
       </section>
     </main>
-    <script src="/app.js?v=16"></script>
+    <script src="/app.js?v=1"></script>
   </body>
 </html>
