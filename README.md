@@ -1,6 +1,6 @@
 # Bolgrot Solver
 
-This is a small local web app for practicing the Bolgrot fire movement puzzle from Dofus.
+This is a small local web app for solving the Bolgrot fire movement puzzle from Dofus.
 
 Important disclaimer: this project was vibe-coded extremely hard. It is not an official tool, not a polished product, and not guaranteed to perfectly reproduce every hidden Dofus priority rule. It is a practical helper built by iterating against observed behavior. If something differs from the real fight, trust the game and fix the simulator.
 
@@ -30,31 +30,26 @@ http://127.0.0.1:8000
 
 Basic workflow:
 
-1. Use the edit tools to set the current board.
-2. Add fires with the Fire tool.
-3. Add pending spawns if needed with the pending spawn tool.
-4. Move the player/Bolgrot if your position differs.
-5. Click `Restore 10 AP` if the player has no AP.
-6. Select a strategy, usually `Turn search`.
-7. Click `Auto Turn`.
-8. Repeat the shown moves in Dofus.
-9. After Bolgrot creates/spawns new fires in game, update the simulator and repeat.
+1. Click the map cells that Bolgrot marked as spawning spots.
+2. Click `Play Search`.
+3. The app turns those spots into fires and searches the player turn.
+4. Repeat the listed moves in Dofus.
+5. After the next Bolgrot turn in game, mark the new spawning spots and repeat.
+6. If the board is wrong, use the correction tools below the map.
 
-The solver prints a small move trace. Normal labels are one-cell steps; blue labels are two-cell dash moves.
+The solver always uses the built-in `Turn search` strategy. Normal labels are one-cell steps; dash labels are two-cell moves.
 
 ## Controls
 
 - `Reset`: reset the simulator.
 - `Go Back`: undo the last simulator action.
 - `Show Coords`: display internal cell coordinates.
-- `Bolgrot Turn`: normal Bolgrot turn: spawn pending fires, then mark the next pattern.
-- `Spawn`: only converts pending spawn cells into fires.
-- `Manual`: manually choose pending spawn cells.
-- `Copy Pattern`: copies selected spawn cells as Python tuple syntax.
-- Fire: add/remove a fire.
-- Spawn: add/remove a pending spawn.
-- Player: move the player.
-- Bolgrot: move Bolgrot.
+- `Play Search`: converts selected spawning spots into fires, runs the search, and prints the moves to play.
+- `Clear Spots`: clears selected spawning spots before searching.
+- `Spawn Spot`: correction tool for pending spawn spots.
+- `Fire`: correction tool for existing fires.
+- `Player`: correction tool for the player position.
+- `Bolgrot`: correction tool for Bolgrot position.
 
 ## Developer Setup
 
@@ -103,7 +98,7 @@ The backend keeps one in-memory immutable combat state. Engine functions take a 
 new_state = player_action(old_state, action)
 ```
 
-This makes undo, testing, and strategy search easier.
+This makes undo, testing, and turn search easier.
 
 The frontend does not simulate combat rules. It only:
 
@@ -111,7 +106,7 @@ The frontend does not simulate combat rules. It only:
 2. sends button/cell-click actions to the backend,
 3. redraws from the returned JSON.
 
-## Strategies
+## Strategy Internals
 
 Strategies live in separate files under `bolgrot/strategies/`.
 
@@ -133,7 +128,7 @@ To add a new strategy:
 3. Register it with `register_strategy(...)`.
 4. Import it from `bolgrot/strategies/__init__.py`.
 
-It will then appear in the frontend strategy dropdown.
+The player UI does not expose strategy choices. It always calls `turn_search`.
 
 ## Limitations
 

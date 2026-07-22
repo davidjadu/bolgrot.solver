@@ -6,9 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from .engine import (
-    bolgrot_turn,
     debug_edit,
-    debug_restore_player_turn,
     initial_state,
     player_action,
     serialize,
@@ -16,7 +14,7 @@ from .engine import (
     spawn_only,
 )
 from .scenarios import DEFAULT_SCENARIO
-from .solver import choose_rule_based_action, choose_strategy_action, find_plan_bfs, list_strategies
+from .solver import choose_strategy_action
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,9 +30,6 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/api/state":
             self.send_json(serialize_app_state())
-            return
-        if self.path == "/api/strategies":
-            self.send_json({"strategies": list_active_strategies()})
             return
         super().do_GET()
 
@@ -54,10 +49,6 @@ class Handler(SimpleHTTPRequestHandler):
                 STATE = HISTORY.pop()
             self.send_json(serialize_app_state())
             return
-        if route == "/api/bolgrot":
-            STATE = mutate(STATE, bolgrot_turn(STATE, body.get("patternIndex")))
-            self.send_json(serialize_app_state())
-            return
         if route == "/api/spawn":
             STATE = mutate(STATE, spawn_only(STATE))
             self.send_json(serialize_app_state())
@@ -73,37 +64,20 @@ class Handler(SimpleHTTPRequestHandler):
                 STATE = mutate(STATE, debug_edit(STATE, str(body.get("tool", "")), pos))
             self.send_json(serialize_app_state())
             return
-        if route == "/api/debug-restore-player":
-            STATE = mutate(STATE, debug_restore_player_turn(STATE))
-            self.send_json(serialize_app_state())
-            return
         if route == "/api/action":
             STATE = mutate(STATE, player_action(STATE, body))
             self.send_json(serialize_app_state())
             return
-        if route == "/api/rule-step":
+        if route == "/api/solve-turn":
+            selected_spawns = [tuple(pos) for pos in body.get("spawns", [])]
             old_state = STATE
-            if STATE.phase.value == "bolgrot":
-                STATE = bolgrot_turn(STATE)
-            elif STATE.phase.value == "player":
-                STATE = player_action(STATE, choose_rule_based_action(STATE))
-            STATE = mutate(old_state, STATE)
-            self.send_json(serialize_app_state())
-            return
-        if route == "/api/strategy-step":
-            if STATE.phase.value == "player":
-                STATE = mutate(STATE, player_action(STATE, choose_strategy_action(STATE, str(body.get("strategy", "rule")))))
-            self.send_json(serialize_app_state())
-            return
-        if route == "/api/plan":
-            result = find_plan_bfs(STATE, max_depth=int(body.get("maxDepth", 8)))
-            self.send_json(
-                {
-                    "status": result.status,
-                    "statesExplored": result.states_explored,
-                    "actions": list(result.actions),
-                }
-            )
+            working_state = set_manual_spawns(STATE, selected_spawns) if selected_spawns else STATE
+            working_state = spawn_only(working_state)
+            solution, solved_state = solve_player_turn(working_state)
+            STATE = mutate(old_state, solved_state)
+            payload = serialize_app_state()
+            payload["solution"] = solution
+            self.send_json(payload)
             return
         self.send_error(404)
 
@@ -132,15 +106,57 @@ def mutate(old_state, new_state):
     return new_state
 
 
+def solve_player_turn(state):
+    moves = []
+    current = state
+    for _ in range(30):
+        if current.phase.value != "player":
+            break
+        action = choose_strategy_action(current, "turn_search")
+        next_state = player_action(current, action)
+        moves.append(describe_solution_step(action, current, next_state))
+        if next_state == current:
+            break
+        current = next_state
+    return moves, current
+
+
+def describe_solution_step(action, old_state, new_state):
+    if action.get("kind") == "pass" or new_state == old_state:
+        return {"kind": "pass", "label": "Pass turn"}
+
+    target = tuple(action.get("target", ()))
+    distance = int(action.get("distance", 1))
+    spell = str(action.get("spell", "move"))
+    return {
+        "kind": "move",
+        "spell": spell,
+        "distance": distance,
+        "from": old_state.player_pos,
+        "to": target,
+        "label": f"{'Dash' if distance > 1 else 'Step'} {direction_label(old_state.player_pos, target)} to {target}",
+    }
+
+
+def direction_label(start, target):
+    dx = target[0] - start[0]
+    dy = target[1] - start[1]
+    if dx == 0 and dy < 0:
+        return "NE"
+    if dx < 0 and dy == 0:
+        return "NW"
+    if dx > 0 and dy == 0:
+        return "SE"
+    if dx == 0 and dy > 0:
+        return "SW"
+    return "to"
+
+
 def serialize_app_state():
     payload = serialize(STATE)
     payload["fight"] = "bolgrot"
     payload["canUndo"] = bool(HISTORY)
     return payload
-
-
-def list_active_strategies():
-    return list_strategies()
 
 
 def main() -> None:

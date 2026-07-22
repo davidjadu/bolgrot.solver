@@ -1,5 +1,5 @@
 from bolgrot import server
-from bolgrot.engine import bolgrot_turn, initial_state
+from bolgrot.engine import Phase, bolgrot_turn, initial_state, set_manual_spawns, spawn_only
 from bolgrot.scenarios import DEFAULT_SCENARIO
 
 
@@ -23,3 +23,14 @@ def test_mutate_does_not_record_history_when_state_is_unchanged() -> None:
     assert result == state
     assert server.HISTORY == []
 
+
+def test_solve_player_turn_returns_turn_search_moves() -> None:
+    state = initial_state(DEFAULT_SCENARIO)
+    marked = set_manual_spawns(state, [(15, 14)])
+    spawned = spawn_only(marked)
+
+    moves, solved = server.solve_player_turn(spawned)
+
+    assert moves
+    assert moves[0]["kind"] in {"move", "pass"}
+    assert solved.phase in {Phase.PLAYER, Phase.BOLGROT, Phase.WON, Phase.LOST}

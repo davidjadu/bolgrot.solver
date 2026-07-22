@@ -1,74 +1,39 @@
 let state = null;
 let showCoords = false;
-let manualMode = false;
-let manualSpawns = new Map();
+let selectedSpawns = new Map();
 let activeDebugTool = null;
-let autoTurnRunning = false;
+let solving = false;
 
 const board = document.querySelector("#board");
 const statusEl = document.querySelector("#status");
 const undoEl = document.querySelector("#undo");
-const stepActionsEl = document.querySelector("#step-actions");
-const dash2ActionsEl = document.querySelector("#dash-2-actions");
-const passActionEl = document.querySelector("#pass-action");
-const strategyEl = document.querySelector("#strategy");
-const strategyStepEl = document.querySelector("#strategy-step");
-const autoTurnEl = document.querySelector("#auto-turn");
-const turnTraceEl = document.querySelector("#turn-trace");
-const bolgrotTurnEl = document.querySelector("#bolgrot-turn");
-const bolgrotSpawnEl = document.querySelector("#bolgrot-spawn");
-const patternActionsEl = document.querySelector("#pattern-actions");
-const manualModeEl = document.querySelector("#manual-mode");
-const manualConfirmEl = document.querySelector("#manual-confirm");
+const solveTurnEl = document.querySelector("#solve-turn");
 const manualClearEl = document.querySelector("#manual-clear");
 const manualCountEl = document.querySelector("#manual-count");
-const copyPatternEl = document.querySelector("#copy-pattern");
-const patternOutputEl = document.querySelector("#pattern-output");
 const debugToolsEl = document.querySelector("#debug-tools");
 const debugHelpEl = document.querySelector("#debug-help");
 const logEl = document.querySelector("#log");
+const solutionEl = document.querySelector("#solution");
 
 document.querySelector("#reset").addEventListener("click", () => {
-  clearManualSpawns(false);
+  clearSelectedSpawns(false);
+  solutionEl.innerHTML = "";
   post("/api/reset");
 });
 undoEl.addEventListener("click", () => {
-  clearManualSpawns(false);
+  clearSelectedSpawns(false);
+  solutionEl.innerHTML = "";
   post("/api/undo");
 });
 document.querySelector("#debug-coords").addEventListener("click", toggleCoords);
-document.querySelector("#restore-player").addEventListener("click", () => post("/api/debug-restore-player"));
-strategyStepEl.addEventListener("click", () => doStrategyMove());
-autoTurnEl.addEventListener("click", () => autoPlayTurn());
-bolgrotTurnEl.addEventListener("click", () => post("/api/bolgrot"));
-bolgrotSpawnEl.addEventListener("click", () => post("/api/spawn"));
-manualModeEl.addEventListener("click", toggleManualMode);
-manualConfirmEl.addEventListener("click", confirmManualSpawns);
-manualClearEl.addEventListener("click", clearManualSpawns);
-copyPatternEl.addEventListener("click", copySelectedPattern);
+solveTurnEl.addEventListener("click", solveTurn);
+manualClearEl.addEventListener("click", clearSelectedSpawns);
 debugToolsEl.addEventListener("click", handleDebugToolClick);
 document.addEventListener("keydown", handleKeyboardShortcut);
-passActionEl.addEventListener("click", () => {
-  const action = state.legalActions.find((candidate) => candidate.kind === "pass");
-  if (action) post("/api/action", action);
-});
 
 async function getState() {
-  await loadStrategies();
   state = await fetch("/api/state").then((response) => response.json());
   render();
-}
-
-async function loadStrategies() {
-  const payload = await fetch("/api/strategies").then((response) => response.json());
-  strategyEl.innerHTML = "";
-  for (const strategy of payload.strategies) {
-    const option = document.createElement("option");
-    option.value = strategy.id;
-    option.textContent = strategy.name;
-    strategyEl.appendChild(option);
-  }
-  strategyEl.value = "turn_search";
 }
 
 async function post(url, payload = {}) {
@@ -78,16 +43,31 @@ async function post(url, payload = {}) {
     body: JSON.stringify(payload),
   }).then((response) => response.json());
   render();
+  return state;
+}
+
+async function solveTurn() {
+  if (solving) return;
+  solving = true;
+  solutionEl.innerHTML = "";
+  renderControls();
+  try {
+    const spawns = [...selectedSpawns.values()];
+    clearSelectedSpawns(false);
+    const payload = await post("/api/solve-turn", { spawns });
+    renderSolution(payload.solution || []);
+  } finally {
+    solving = false;
+    renderControls();
+  }
 }
 
 function render() {
-  statusEl.textContent = `Turn ${state.turn} | Phase: ${state.phase} | AP: ${state.player.ap} | Fires: ${state.fires.length} | Pending: ${state.pendingSpawns.length}`;
+  statusEl.textContent = `Turn ${state.turn} | ${state.player.ap} AP | Fires: ${state.fires.length} | Spawn spots: ${state.pendingSpawns.length + selectedSpawns.size}`;
   renderBoard();
-  renderActions();
-  renderBolgrotControls();
+  renderControls();
   renderDebugControls();
   renderLog();
-  undoEl.disabled = !state.canUndo;
 }
 
 function renderBoard() {
@@ -123,7 +103,7 @@ function renderBoard() {
 
   for (const pos of state.pendingSpawns) addToken("token spawn", pos, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
   for (const pos of state.fires) addToken("token fire", pos, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
-  for (const pos of manualSpawns.values()) addToken("token manual-spawn", pos, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
+  for (const pos of selectedSpawns.values()) addToken("token manual-spawn", pos, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
   if (state.lastMove) addMoveArrow(state.lastMove, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
   addToken("token player", state.player.pos, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
   addToken("token bolgrot", state.bolgrot.pos, originX, originY, stepX, stepY, tileW, tileH, isoBounds);
@@ -154,20 +134,10 @@ function addMoveArrow(move, originX, originY, stepX, stepY, tileW, tileH, isoBou
   const label = document.createElement("div");
   label.className = "move-arrow-label";
   if (move.distance > 1) label.classList.add("dash");
-  label.textContent = arrowGlyph(move.from, move.to);
+  label.textContent = directionLabel(move.from, move.to);
   label.style.left = `${(from.x + to.x) / 2}px`;
   label.style.top = `${(from.y + to.y) / 2}px`;
   board.appendChild(label);
-}
-
-function arrowGlyph(from, to) {
-  const dx = Math.sign(to[0] - from[0]);
-  const dy = Math.sign(to[1] - from[1]);
-  if (dx === 0 && dy === -1) return "NE";
-  if (dx === -1 && dy === 0) return "NW";
-  if (dx === 1 && dy === 0) return "SE";
-  if (dx === 0 && dy === 1) return "SW";
-  return "?";
 }
 
 function placeCell(el, x, y, originX, originY, stepX, stepY, tileW, tileH, isoBounds) {
@@ -185,65 +155,12 @@ function cellCenter(x, y, originX, originY, stepX, stepY, tileW, tileH, isoBound
   };
 }
 
-function renderActions() {
-  renderMovePad(stepActionsEl, "step", 1);
-  renderMovePad(dash2ActionsEl, "dash", 2);
-  passActionEl.disabled = !state.legalActions.some((action) => action.kind === "pass");
-  strategyStepEl.disabled = state.phase !== "player" || autoTurnRunning;
-  autoTurnEl.disabled = state.phase !== "player" || autoTurnRunning;
-  autoTurnEl.textContent = autoTurnRunning ? "Auto Playing..." : "Auto Turn";
-}
-
-function renderMovePad(container, spell, distance) {
-  container.innerHTML = "";
-  const actions = new Map(
-    state.legalActions
-      .filter((action) => action.kind === "move" && action.spell === spell && action.distance === distance)
-      .map((action) => [action.direction.join(","), action]),
-  );
-  const buttons = [
-    { key: "0,-1", className: "pad-up", label: "NE" },
-    { key: "-1,0", className: "pad-left", label: "NW" },
-    { key: "1,0", className: "pad-right", label: "SE" },
-    { key: "0,1", className: "pad-down", label: "SW" },
-  ];
-
-  for (const buttonConfig of buttons) {
-    const action = actions.get(buttonConfig.key);
-    const button = document.createElement("button");
-    button.className = buttonConfig.className;
-    button.textContent = buttonConfig.label;
-    button.title = action ? labelAction(action) : "Unavailable";
-    button.disabled = !action;
-    if (action) button.addEventListener("click", () => post("/api/action", action));
-    container.appendChild(button);
-  }
-}
-
-function labelAction(action) {
-  if (action.kind === "pass") return "Pass turn";
-  return `${action.spell} to (${action.target[0]}, ${action.target[1]})`;
-}
-
-function renderBolgrotControls() {
-  patternActionsEl.innerHTML = "";
-  for (let index = 0; index < 6; index += 1) {
-    const button = document.createElement("button");
-    button.textContent = `${index + 1}`;
-    button.title = `Use spawn pattern ${index + 1}`;
-    button.addEventListener("click", () => {
-      clearManualSpawns();
-      post("/api/bolgrot", { patternIndex: index });
-    });
-    patternActionsEl.appendChild(button);
-  }
-  manualModeEl.textContent = manualMode ? "Picking" : "Manual";
-  manualModeEl.classList.toggle("manual-active", manualMode);
-  manualConfirmEl.disabled = manualSpawns.size === 0;
-  manualClearEl.disabled = manualSpawns.size === 0;
-  copyPatternEl.disabled = manualSpawns.size === 0;
-  patternOutputEl.value = formatPattern();
-  manualCountEl.textContent = `${manualSpawns.size} selected`;
+function renderControls() {
+  solveTurnEl.disabled = solving;
+  solveTurnEl.textContent = solving ? "Searching..." : "Play Search";
+  undoEl.disabled = !state.canUndo || solving;
+  manualClearEl.disabled = selectedSpawns.size === 0 || solving;
+  manualCountEl.textContent = `${selectedSpawns.size} selected`;
 }
 
 function renderDebugControls() {
@@ -251,8 +168,24 @@ function renderDebugControls() {
     button.classList.toggle("debug-active", button.dataset.tool === activeDebugTool);
   }
   debugHelpEl.textContent = activeDebugTool
-    ? `${debugToolLabel(activeDebugTool)} tool active. Click a board cell to apply it.`
-    : "Choose a tool, then click a board cell.";
+    ? `${debugToolLabel(activeDebugTool)} correction active. Click a board cell.`
+    : "Use this only if the board does not match your game.";
+}
+
+function renderSolution(solution) {
+  solutionEl.innerHTML = "";
+  if (solution.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = "No move found.";
+    solutionEl.appendChild(li);
+    return;
+  }
+  for (const [index, step] of solution.entries()) {
+    const li = document.createElement("li");
+    li.value = index + 1;
+    li.textContent = step.label;
+    solutionEl.appendChild(li);
+  }
 }
 
 function renderLog() {
@@ -270,103 +203,31 @@ function toggleCoords() {
   renderBoard();
 }
 
-async function doStrategyMove() {
-  await post("/api/strategy-step", { strategy: strategyEl.value });
-}
-
-async function autoPlayTurn() {
-  if (autoTurnRunning || state.phase !== "player") return;
-  autoTurnRunning = true;
-  turnTraceEl.innerHTML = "";
-  renderActions();
-  try {
-    while (state.phase === "player") {
-      const before = state;
-      await post("/api/strategy-step", { strategy: strategyEl.value });
-      appendTurnTrace(before, state);
-      if (state.phase !== "player" || statesEquivalent(before, state)) break;
-    }
-  } finally {
-    autoTurnRunning = false;
-    renderActions();
-  }
-}
-
-function appendTurnTrace(before, after) {
-  const item = document.createElement("span");
-  if (!after.lastMove || statesEquivalent(before, after)) {
-    item.className = "pass";
-    item.textContent = "pass";
-    turnTraceEl.appendChild(item);
-    return;
-  }
-  item.textContent = arrowGlyph(after.lastMove.from, after.lastMove.to);
-  if (moveDistance(after.lastMove) > 1) item.classList.add("dash");
-  turnTraceEl.appendChild(item);
-}
-
-function moveDistance(move) {
-  return Math.abs(move.to[0] - move.from[0]) + Math.abs(move.to[1] - move.from[1]);
-}
-
-function statesEquivalent(a, b) {
-  return JSON.stringify({
-    phase: a.phase,
-    turn: a.turn,
-    player: a.player.pos,
-    fires: a.fires,
-    pending: a.pendingSpawns,
-    ap: a.player.ap,
-  }) === JSON.stringify({
-    phase: b.phase,
-    turn: b.turn,
-    player: b.player.pos,
-    fires: b.fires,
-    pending: b.pendingSpawns,
-    ap: b.player.ap,
-  });
-}
-
-function toggleManualMode() {
-  manualMode = !manualMode;
-  if (manualMode) activeDebugTool = null;
-  renderBolgrotControls();
-  renderDebugControls();
-}
-
 function handleBoardCellClick(x, y) {
   if (activeDebugTool) {
+    solutionEl.innerHTML = "";
     post("/api/debug-edit", { tool: activeDebugTool, pos: [x, y] });
     return;
   }
-  if (manualMode) toggleManualSpawn(x, y);
+  toggleSelectedSpawn(x, y);
 }
 
-function toggleManualSpawn(x, y) {
+function toggleSelectedSpawn(x, y) {
   const key = cellKey(x, y);
-  if (manualSpawns.has(key)) {
-    manualSpawns.delete(key);
+  if (selectedSpawns.has(key)) {
+    selectedSpawns.delete(key);
   } else {
-    manualSpawns.set(key, [x, y]);
+    selectedSpawns.set(key, [x, y]);
   }
   renderBoard();
-  renderBolgrotControls();
+  renderControls();
 }
 
-async function confirmManualSpawns() {
-  if (manualSpawns.size === 0) return;
-  const spawns = [...manualSpawns.values()];
-  manualMode = false;
-  clearManualSpawns(false);
-  await post("/api/manual-spawns", { spawns });
-}
-
-function clearManualSpawns(shouldRender = true) {
-  manualSpawns.clear();
-  patternOutputEl.value = "";
+function clearSelectedSpawns(shouldRender = true) {
+  selectedSpawns.clear();
   if (shouldRender) {
     renderBoard();
-    renderBolgrotControls();
+    renderControls();
   }
 }
 
@@ -374,37 +235,30 @@ function cellKey(x, y) {
   return `${x},${y}`;
 }
 
-async function copySelectedPattern() {
-  const pattern = formatPattern();
-  patternOutputEl.value = pattern;
-  patternOutputEl.select();
-  if (navigator.clipboard) {
-    await navigator.clipboard.writeText(pattern);
-  }
-}
-
-function formatPattern() {
-  const cells = [...manualSpawns.values()].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  if (cells.length === 0) return "";
-  return `(${cells.map(([x, y]) => `(${x}, ${y})`).join(", ")})`;
-}
-
 function handleDebugToolClick(event) {
   const button = event.target.closest("button[data-tool]");
   if (!button) return;
   activeDebugTool = activeDebugTool === button.dataset.tool ? null : button.dataset.tool;
-  if (activeDebugTool) manualMode = false;
-  renderBolgrotControls();
   renderDebugControls();
 }
 
 function debugToolLabel(tool) {
   return {
     fire: "Fire",
-    spawn: "Pending spawn",
+    spawn: "Spawn spot",
     player: "Player",
     bolgrot: "Bolgrot",
-  }[tool] || "Debug";
+  }[tool] || "Correction";
+}
+
+function directionLabel(from, to) {
+  const dx = Math.sign(to[0] - from[0]);
+  const dy = Math.sign(to[1] - from[1]);
+  if (dx === 0 && dy === -1) return "NE";
+  if (dx === -1 && dy === 0) return "NW";
+  if (dx === 1 && dy === 0) return "SE";
+  if (dx === 0 && dy === 1) return "SW";
+  return "?";
 }
 
 function handleKeyboardShortcut(event) {
@@ -412,7 +266,8 @@ function handleKeyboardShortcut(event) {
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
   event.preventDefault();
   if (!state?.canUndo) return;
-  clearManualSpawns(false);
+  clearSelectedSpawns(false);
+  solutionEl.innerHTML = "";
   post("/api/undo");
 }
 

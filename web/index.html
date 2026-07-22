@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bolgrot Solver</title>
-    <link rel="stylesheet" href="/styles.css?v=1" />
+    <link rel="stylesheet" href="/styles.css?v=2" />
   </head>
   <body>
     <main class="shell">
       <section class="hero">
         <p class="eyebrow">Dofus Bolgrot helper</p>
         <h1>Bolgrot Solver</h1>
-        <p>Set the current fight state, restore AP if needed, then use Turn search and Auto Turn.</p>
+        <p>Click the cells Bolgrot marked, then run the search and play the listed moves in game.</p>
       </section>
 
       <section class="panel">
@@ -19,68 +19,47 @@
           <button id="reset">Reset</button>
           <button id="undo">Go Back</button>
           <button id="debug-coords">Show Coords</button>
-          <button id="restore-player">Restore 10 AP</button>
         </div>
 
         <div id="status" class="status"></div>
 
-        <div class="layout">
+        <div class="player-layout">
           <div id="board" class="board" aria-label="Bolgrot board"></div>
 
           <aside class="side">
-            <section class="control-card">
-              <h2>Solver</h2>
-              <div class="strategy-row">
-                <select id="strategy"></select>
-                <button id="strategy-step">Do Move</button>
-              </div>
-              <button id="auto-turn" class="auto-turn">Auto Turn</button>
-              <div id="turn-trace" class="turn-trace" aria-label="Auto turn move trace"></div>
-            </section>
-
-            <section class="control-card">
-              <h2>Manual Moves</h2>
-              <h3>Step</h3>
-              <div id="step-actions" class="move-pad"></div>
-              <h3>Dash 2</h3>
-              <div id="dash-2-actions" class="move-pad"></div>
-              <button id="pass-action" class="pass-action">Pass turn</button>
-            </section>
-
-            <section class="control-card">
-              <h2>Bolgrot</h2>
-              <button id="bolgrot-turn" class="spawn-action">Bolgrot Turn</button>
-              <button id="bolgrot-spawn" class="spawn-action">Spawn</button>
-              <h3>Patterns</h3>
-              <div id="pattern-actions" class="pattern-grid"></div>
-              <h3>Manual Spawns</h3>
-              <div class="manual-row">
-                <button id="manual-mode">Manual</button>
-                <button id="manual-confirm">Confirm</button>
-                <button id="manual-clear">Clear</button>
-              </div>
-              <button id="copy-pattern" class="copy-pattern">Copy Pattern</button>
-              <textarea id="pattern-output" class="pattern-output" rows="3" readonly></textarea>
+            <section class="control-card primary-card">
+              <h2>Spawning Spots</h2>
               <div id="manual-count" class="hint">0 selected</div>
+              <button id="solve-turn" class="solve-button">Play Search</button>
+              <button id="manual-clear" class="quiet-button">Clear Spots</button>
             </section>
 
-            <section class="debug-card">
-              <h2>Edit Board</h2>
-              <div id="debug-tools" class="debug-tools">
-                <button data-tool="fire" title="Toggle fire">Fire</button>
-                <button data-tool="spawn" title="Toggle pending spawn">Spawn</button>
-                <button data-tool="player" title="Move player">Player</button>
-                <button data-tool="bolgrot" title="Move Bolgrot">Bolgrot</button>
-              </div>
-              <p id="debug-help" class="hint">Choose a tool, then click a board cell.</p>
+            <section class="control-card">
+              <h2>Moves To Play</h2>
+              <ol id="solution" class="solution-list"></ol>
             </section>
-
-            <h2>Log</h2>
-            <ol id="log" class="log"></ol>
           </aside>
         </div>
+
+        <section class="correction-panel">
+          <div>
+            <h2>Corrections</h2>
+            <p id="debug-help" class="hint">Use this only if the board does not match your game.</p>
+          </div>
+          <div id="debug-tools" class="debug-tools correction-tools">
+            <button data-tool="spawn" title="Toggle pending spawn">Spawn Spot</button>
+            <button data-tool="fire" title="Toggle fire">Fire</button>
+            <button data-tool="player" title="Move player">Player</button>
+            <button data-tool="bolgrot" title="Move Bolgrot">Bolgrot</button>
+          </div>
+        </section>
+
+        <section class="log-section">
+          <h2>Log</h2>
+          <ol id="log" class="log"></ol>
+        </section>
       </section>
     </main>
-    <script src="/app.js?v=1"></script>
+    <script src="/app.js?v=2"></script>
   </body>
 </html>
