@@ -95,6 +95,18 @@ def test_search_without_new_spawns_preserves_current_ap() -> None:
     assert working.ap == moved.ap
 
 
+def test_search_after_end_turn_restores_ap_for_next_turn() -> None:
+    state = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), []))
+    passed = player_action(state, {"kind": "pass"})
+
+    working = server.state_for_search(passed, [])
+
+    assert passed.ap == 0
+    assert passed.phase == Phase.BOLGROT
+    assert working.phase == Phase.PLAYER
+    assert working.ap == DEFAULT_SCENARIO.player_ap
+
+
 def test_search_with_new_spawns_starts_fresh_player_turn() -> None:
     state = initial_state(DEFAULT_SCENARIO)
 

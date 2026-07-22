@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
 from .engine import (
+    Phase,
     debug_edit,
     initial_state,
     player_action,
@@ -115,6 +117,8 @@ def state_for_search(state, selected_spawns):
         return spawn_only(set_manual_spawns(state, selected_spawns))
     if state.pending_spawns:
         return spawn_only(state)
+    if state.ap == 0 and state.phase in (Phase.BOLGROT, Phase.PLAYER):
+        return replace(state, phase=Phase.PLAYER, ap=state.scenario.player_ap, spell_uses=(), last_move=None)
     return state
 
 
