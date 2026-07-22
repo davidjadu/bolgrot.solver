@@ -207,7 +207,7 @@ def player_action(state: State, action: dict[str, object]) -> State:
             log=state.log + ("Player passes.",),
             last_move=None,
         )
-        return maybe_win(next_state)
+        return next_state
 
     if action.get("kind") != "move":
         return state
@@ -260,7 +260,7 @@ def player_action(state: State, action: dict[str, object]) -> State:
         log=tuple(log),
         last_move=(state.player_pos, target, spell_id, action_distance),
     )
-    return maybe_win(next_state)
+    return next_state
 
 
 def push_after_kill(scenario: Scenario, killed: Coord, fires: set[Coord], bolgrot_pos: Coord) -> tuple[set[Coord], int] | None:
@@ -278,13 +278,6 @@ def push_after_kill(scenario: Scenario, killed: Coord, fires: set[Coord], bolgro
         pushed.add(target)
         pushed_count += 1
     return pushed, pushed_count
-
-
-def path_is_playable(scenario: Scenario, start: Coord, direction: Coord, distance: int) -> bool:
-    for step in range(1, distance + 1):
-        if not in_bounds(scenario, add(start, scale(direction, step))):
-            return False
-    return True
 
 
 def path_is_clear(
@@ -349,10 +342,6 @@ def priority_key(pos: Coord, target: Coord) -> tuple[int, int, int]:
     # right-side fires scan from top to bottom, left-side fires from bottom to top.
     y_tiebreak = pos[1] if dx >= 0 else -pos[1]
     return (distance, y_tiebreak, pos[0])
-
-
-def maybe_win(state: State) -> State:
-    return state
 
 
 def lose(state: State, reason: str) -> State:
