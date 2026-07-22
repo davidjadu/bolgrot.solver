@@ -1,0 +1,2 @@
+"""Bolgrot combat simulator package."""
+
