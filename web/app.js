@@ -191,7 +191,7 @@ function renderSolution(solution) {
     li.value = index + 1;
     const icon = document.createElement("span");
     icon.className = `move-icon ${step.distance > 1 ? "dash" : ""}`;
-    icon.textContent = step.kind === "move" ? directionIcon(step.from, step.to) : "Pass";
+    icon.textContent = step.kind === "move" ? directionIcon(step.from, step.to) : "X";
     const text = document.createElement("span");
     text.textContent = step.kind === "move" ? (step.distance > 1 ? "Dash" : "Step") : "Pass turn";
     li.append(icon, text);
