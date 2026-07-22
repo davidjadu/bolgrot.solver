@@ -13,7 +13,6 @@ const manualClearEl = document.querySelector("#manual-clear");
 const manualCountEl = document.querySelector("#manual-count");
 const debugToolsEl = document.querySelector("#debug-tools");
 const debugHelpEl = document.querySelector("#debug-help");
-const logEl = document.querySelector("#log");
 const solutionEl = document.querySelector("#solution");
 const previewPrevEl = document.querySelector("#preview-prev");
 const previewNextEl = document.querySelector("#preview-next");
@@ -78,7 +77,6 @@ function render() {
   renderBoard();
   renderControls();
   renderDebugControls();
-  renderLog();
 }
 
 function renderBoard() {
@@ -201,15 +199,6 @@ function renderSolution(solution) {
     text.textContent = step.kind === "move" ? (step.distance > 1 ? "Dash" : "Step") : "Pass turn";
     li.append(icon, text);
     solutionEl.appendChild(li);
-  }
-}
-
-function renderLog() {
-  logEl.innerHTML = "";
-  for (const item of [...state.log].reverse()) {
-    const li = document.createElement("li");
-    li.textContent = item;
-    logEl.appendChild(li);
   }
 }
 

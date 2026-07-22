@@ -677,9 +677,6 @@ h2 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.log-section {
-  margin-top: 1rem;
-}
 
 .debug-tools {
   display: grid;
@@ -707,15 +704,6 @@ h2 {
 .debug-active {
   border-color: rgba(255, 207, 74, 0.75);
   background: rgba(255, 207, 74, 0.16);
-}
-
-.log {
-  flex: 0 0 14rem;
-  height: 12rem;
-  overflow: auto;
-  margin: 0;
-  padding-left: 1.2rem;
-  color: var(--muted);
 }
 
 @media (max-width: 900px) {
