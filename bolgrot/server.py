@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB_ROOT = ROOT / "web"
 STATE = initial_state(DEFAULT_SCENARIO)
 HISTORY = []
+PREVIEW_TIMELINE = []
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -36,23 +37,28 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self) -> None:
         global STATE
         global HISTORY
+        global PREVIEW_TIMELINE
         route = urlparse(self.path).path
         body = self.read_json()
 
         if route == "/api/reset":
             STATE = initial_state(DEFAULT_SCENARIO)
             HISTORY = []
+            PREVIEW_TIMELINE = []
             self.send_json(serialize_app_state())
             return
         if route == "/api/undo":
             if HISTORY:
                 STATE = HISTORY.pop()
+            PREVIEW_TIMELINE = []
             self.send_json(serialize_app_state())
             return
         if route == "/api/debug-edit":
             pos = tuple(body.get("pos", ()))
             if len(pos) == 2:
-                STATE = mutate(STATE, debug_edit(STATE, str(body.get("tool", "")), pos))
+                base_state = preview_base_state(body)
+                STATE = mutate(STATE, debug_edit(base_state, str(body.get("tool", "")), pos))
+                PREVIEW_TIMELINE = []
             self.send_json(serialize_app_state())
             return
         if route == "/api/solve-turn":
@@ -62,6 +68,7 @@ class Handler(SimpleHTTPRequestHandler):
             working_state = spawn_only(working_state)
             solution, timeline, solved_state = solve_player_turn(working_state)
             STATE = mutate(old_state, solved_state)
+            PREVIEW_TIMELINE = list(timeline)
             payload = serialize_app_state()
             payload["solution"] = solution
             payload["timeline"] = [serialize_preview_state(item) for item in timeline]
@@ -92,6 +99,16 @@ def mutate(old_state, new_state):
     if new_state != old_state:
         HISTORY.append(old_state)
     return new_state
+
+
+def preview_base_state(body):
+    try:
+        index = int(body.get("previewIndex", -1))
+    except (TypeError, ValueError):
+        return STATE
+    if 0 <= index < len(PREVIEW_TIMELINE):
+        return PREVIEW_TIMELINE[index]
+    return STATE
 
 
 def solve_player_turn(state):

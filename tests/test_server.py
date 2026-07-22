@@ -48,3 +48,29 @@ def test_second_turn_spawn_preview_after_empty_pass() -> None:
     assert timeline[0].fires == frozenset({(18, 13)})
     assert moves
     assert solved.phase in {Phase.PLAYER, Phase.BOLGROT, Phase.LOST}
+
+
+def test_preview_base_state_uses_visible_timeline_step() -> None:
+    first_turn = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), [(18, 13)]))
+    _, timeline, _ = server.solve_player_turn(first_turn)
+    server.PREVIEW_TIMELINE = list(timeline)
+
+    preview_state = server.preview_base_state({"previewIndex": 0})
+    fallback_state = server.preview_base_state({"previewIndex": 999})
+
+    assert preview_state == timeline[0]
+    assert fallback_state == server.STATE
+
+
+def test_debug_edit_can_apply_to_preview_step() -> None:
+    first_turn = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), [(18, 13)]))
+    _, timeline, _ = server.solve_player_turn(first_turn)
+    server.STATE = timeline[-1]
+    server.HISTORY = []
+    server.PREVIEW_TIMELINE = list(timeline)
+
+    edited = debug_edit(server.preview_base_state({"previewIndex": 0}), "fire", (19, 13))
+    server.STATE = server.mutate(server.STATE, edited)
+
+    assert (19, 13) in server.STATE.fires
+    assert server.STATE.player_pos == timeline[0].player_pos

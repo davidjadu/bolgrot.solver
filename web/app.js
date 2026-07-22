@@ -202,11 +202,13 @@ function renderSolution(solution) {
   }
 }
 
-function handleBoardCellClick(x, y) {
+async function handleBoardCellClick(x, y) {
   if (activeDebugTool) {
+    const editPreviewIndex = previewStates.length > 0 ? previewIndex : null;
     solutionEl.innerHTML = "";
+    await post("/api/debug-edit", { tool: activeDebugTool, pos: [x, y], previewIndex: editPreviewIndex });
     clearPreview();
-    post("/api/debug-edit", { tool: activeDebugTool, pos: [x, y] });
+    render();
     return;
   }
   clearPreview();
