@@ -132,12 +132,17 @@ function addToken(className, [x, y], originX, originY, stepX, stepY, tileW, tile
 function addMoveArrow(move, originX, originY, stepX, stepY, tileW, tileH, isoBounds) {
   const from = cellCenter(move.from[0], move.from[1], originX, originY, stepX, stepY, tileW, tileH, isoBounds);
   const to = cellCenter(move.to[0], move.to[1], originX, originY, stepX, stepY, tileW, tileH, isoBounds);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  const angle = Math.atan2(dy, dx);
   const label = document.createElement("div");
   label.className = "move-arrow-label";
   if (move.distance > 1) label.classList.add("dash");
-  label.textContent = directionIcon(move.from, move.to);
-  label.style.left = `${(from.x + to.x) / 2}px`;
-  label.style.top = `${(from.y + to.y) / 2}px`;
+  label.style.left = `${from.x}px`;
+  label.style.top = `${from.y}px`;
+  label.style.width = `${length}px`;
+  label.style.transform = `rotate(${angle}rad)`;
   board.appendChild(label);
 }
 
