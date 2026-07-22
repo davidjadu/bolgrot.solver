@@ -1,5 +1,5 @@
 from bolgrot import server
-from bolgrot.engine import Phase, debug_edit, initial_state, set_manual_spawns, spawn_only
+from bolgrot.engine import Phase, debug_edit, initial_state, player_action, set_manual_spawns, spawn_only
 from bolgrot.scenarios import DEFAULT_SCENARIO
 
 
@@ -35,3 +35,16 @@ def test_solve_player_turn_returns_turn_search_moves() -> None:
     assert len(timeline) == len(moves) + 1
     assert moves[0]["kind"] in {"move", "pass"}
     assert solved.phase in {Phase.PLAYER, Phase.BOLGROT, Phase.WON, Phase.LOST}
+
+
+def test_second_turn_spawn_preview_after_empty_pass() -> None:
+    first_turn = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), []))
+    second_turn = player_action(first_turn, {"kind": "pass"})
+    marked = set_manual_spawns(second_turn, [(18, 13)])
+    spawned = spawn_only(marked)
+
+    moves, timeline, solved = server.solve_player_turn(spawned)
+
+    assert timeline[0].fires == frozenset({(18, 13)})
+    assert moves
+    assert solved.phase in {Phase.PLAYER, Phase.BOLGROT, Phase.LOST}

@@ -352,8 +352,6 @@ def priority_key(pos: Coord, target: Coord) -> tuple[int, int, int]:
 
 
 def maybe_win(state: State) -> State:
-    if state.phase == Phase.BOLGROT and not state.fires and not state.pending_spawns:
-        return replace(state, phase=Phase.WON, log=state.log + ("No fires remain. Win.",))
     return state
 
 

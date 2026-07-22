@@ -90,6 +90,18 @@ def test_turn_search_action_returns_legal_action() -> None:
     assert choose_turn_search_action(state) in legal_actions(state)
 
 
+def test_pass_without_fires_stays_ready_for_next_turn_spawns() -> None:
+    state = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), []))
+
+    passed = player_action(state, {"kind": "pass"})
+    marked = set_manual_spawns(passed, [(18, 13)])
+    spawned = spawn_only(marked)
+
+    assert passed.phase == Phase.BOLGROT
+    assert spawned.phase == Phase.PLAYER
+    assert spawned.fires == frozenset({(18, 13)})
+
+
 def test_turn_search_score_prefers_shorter_sequence_after_fire_count() -> None:
     state = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), [(18, 13)]))
 
