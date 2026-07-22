@@ -73,10 +73,11 @@ class Handler(SimpleHTTPRequestHandler):
             old_state = STATE
             working_state = set_manual_spawns(STATE, selected_spawns) if selected_spawns else STATE
             working_state = spawn_only(working_state)
-            solution, solved_state = solve_player_turn(working_state)
+            solution, timeline, solved_state = solve_player_turn(working_state)
             STATE = mutate(old_state, solved_state)
             payload = serialize_app_state()
             payload["solution"] = solution
+            payload["timeline"] = [serialize_preview_state(item) for item in timeline]
             self.send_json(payload)
             return
         self.send_error(404)
@@ -108,6 +109,7 @@ def mutate(old_state, new_state):
 
 def solve_player_turn(state):
     moves = []
+    timeline = [state]
     current = state
     for _ in range(30):
         if current.phase.value != "player":
@@ -115,10 +117,11 @@ def solve_player_turn(state):
         action = choose_strategy_action(current, "turn_search")
         next_state = player_action(current, action)
         moves.append(describe_solution_step(action, current, next_state))
+        timeline.append(next_state)
         if next_state == current:
             break
         current = next_state
-    return moves, current
+    return moves, timeline, current
 
 
 def describe_solution_step(action, old_state, new_state):
@@ -134,7 +137,8 @@ def describe_solution_step(action, old_state, new_state):
         "distance": distance,
         "from": old_state.player_pos,
         "to": target,
-        "label": f"{'Dash' if distance > 1 else 'Step'} {direction_label(old_state.player_pos, target)} to {target}",
+        "direction": direction_label(old_state.player_pos, target),
+        "label": f"{'Dash' if distance > 1 else 'Step'} {direction_label(old_state.player_pos, target)}",
     }
 
 
@@ -154,6 +158,13 @@ def direction_label(start, target):
 
 def serialize_app_state():
     payload = serialize(STATE)
+    payload["fight"] = "bolgrot"
+    payload["canUndo"] = bool(HISTORY)
+    return payload
+
+
+def serialize_preview_state(state):
+    payload = serialize(state)
     payload["fight"] = "bolgrot"
     payload["canUndo"] = bool(HISTORY)
     return payload

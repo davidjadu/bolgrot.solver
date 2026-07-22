@@ -18,7 +18,6 @@
         <div class="toolbar">
           <button id="reset">Reset</button>
           <button id="undo">Go Back</button>
-          <button id="debug-coords">Show Coords</button>
         </div>
 
         <div id="status" class="status"></div>
@@ -36,6 +35,11 @@
 
             <section class="control-card">
               <h2>Moves To Play</h2>
+              <div class="preview-controls">
+                <button id="preview-prev" title="Previous board state">Back</button>
+                <span id="preview-status">No search yet</span>
+                <button id="preview-next" title="Next board state">Next</button>
+              </div>
               <ol id="solution" class="solution-list"></ol>
             </section>
           </aside>

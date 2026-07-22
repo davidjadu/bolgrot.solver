@@ -29,8 +29,9 @@ def test_solve_player_turn_returns_turn_search_moves() -> None:
     marked = set_manual_spawns(state, [(15, 14)])
     spawned = spawn_only(marked)
 
-    moves, solved = server.solve_player_turn(spawned)
+    moves, timeline, solved = server.solve_player_turn(spawned)
 
     assert moves
+    assert len(timeline) == len(moves) + 1
     assert moves[0]["kind"] in {"move", "pass"}
     assert solved.phase in {Phase.PLAYER, Phase.BOLGROT, Phase.WON, Phase.LOST}

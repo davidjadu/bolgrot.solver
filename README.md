@@ -43,7 +43,6 @@ The solver always uses the built-in `Turn search` strategy. Normal labels are on
 
 - `Reset`: reset the simulator.
 - `Go Back`: undo the last simulator action.
-- `Show Coords`: display internal cell coordinates.
 - `Play Search`: converts selected spawning spots into fires, runs the search, and prints the moves to play.
 - `Clear Spots`: clears selected spawning spots before searching.
 - `Spawn Spot`: correction tool for pending spawn spots.

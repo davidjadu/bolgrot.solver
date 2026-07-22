@@ -456,8 +456,51 @@ h2 {
 }
 
 .solution-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-bottom: 0.55rem;
   line-height: 1.35;
+}
+
+.move-icon {
+  display: inline-grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: 0 0 1.9rem;
+  place-items: center;
+  border: 1px solid rgba(242, 234, 215, 0.25);
+  border-radius: 999px;
+  color: #fff8d8;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.move-icon.dash {
+  border-color: rgba(29, 140, 255, 0.55);
+  color: #d8ecff;
+  background: rgba(29, 140, 255, 0.18);
+}
+
+.preview-controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+
+.preview-controls button {
+  min-height: 2.2rem;
+  border-radius: 12px;
+  padding: 0 0.8rem;
+}
+
+.preview-controls span {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 .auto-turn:disabled {
