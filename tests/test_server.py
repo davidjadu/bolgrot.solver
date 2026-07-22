@@ -74,3 +74,31 @@ def test_debug_edit_can_apply_to_preview_step() -> None:
 
     assert (19, 13) in server.STATE.fires
     assert server.STATE.player_pos == timeline[0].player_pos
+
+
+def test_search_without_new_spawns_preserves_current_ap() -> None:
+    state = spawn_only(set_manual_spawns(initial_state(DEFAULT_SCENARIO), []))
+    moved = player_action(
+        state,
+        {
+            "kind": "move",
+            "spell": "step",
+            "direction": (0, -1),
+            "distance": 1,
+            "target": (state.player_pos[0], state.player_pos[1] - 1),
+        },
+    )
+
+    working = server.state_for_search(moved, [])
+
+    assert moved.ap == DEFAULT_SCENARIO.player_ap - 1
+    assert working.ap == moved.ap
+
+
+def test_search_with_new_spawns_starts_fresh_player_turn() -> None:
+    state = initial_state(DEFAULT_SCENARIO)
+
+    working = server.state_for_search(state, [(18, 13)])
+
+    assert working.ap == DEFAULT_SCENARIO.player_ap
+    assert working.fires == frozenset({(18, 13)})

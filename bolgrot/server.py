@@ -64,8 +64,7 @@ class Handler(SimpleHTTPRequestHandler):
         if route == "/api/solve-turn":
             selected_spawns = [tuple(pos) for pos in body.get("spawns", [])]
             old_state = STATE
-            working_state = set_manual_spawns(STATE, selected_spawns) if selected_spawns else STATE
-            working_state = spawn_only(working_state)
+            working_state = state_for_search(STATE, selected_spawns)
             solution, timeline, solved_state = solve_player_turn(working_state)
             STATE = mutate(old_state, solved_state)
             PREVIEW_TIMELINE = list(timeline)
@@ -109,6 +108,14 @@ def preview_base_state(body):
     if 0 <= index < len(PREVIEW_TIMELINE):
         return PREVIEW_TIMELINE[index]
     return STATE
+
+
+def state_for_search(state, selected_spawns):
+    if selected_spawns:
+        return spawn_only(set_manual_spawns(state, selected_spawns))
+    if state.pending_spawns:
+        return spawn_only(state)
+    return state
 
 
 def solve_player_turn(state):
