@@ -27,9 +27,7 @@ class Scenario:
     height: int
     player_start: Coord
     bolgrot_pos: Coord
-    spawn_patterns: tuple[tuple[Coord, ...], ...]
     playable_cells: frozenset[Coord] | None = None
-    spawn_turns: int = 7
     player_vitality: int = 40
     player_ap: int = 10
 
@@ -58,19 +56,6 @@ SPELLS: dict[str, Spell] = {
 }
 
 CARDINALS: tuple[Coord, ...] = ((1, 0), (0, -1), (-1, 0), (0, 1))
-SPAWN_FALLBACK_DIRECTIONS: tuple[Coord, ...] = ((0, -1), (-1, 0), (0, 1), (1, 0))
-NEIGHBORS_8: tuple[Coord, ...] = (
-    (-1, -1),
-    (0, -1),
-    (1, -1),
-    (-1, 0),
-    (1, 0),
-    (-1, 1),
-    (0, 1),
-    (1, 1),
-)
-
-
 def initial_state(scenario: Scenario) -> State:
     return State(
         scenario=scenario,
@@ -130,36 +115,6 @@ def legal_actions(state: State) -> list[dict[str, object]]:
     return actions
 
 
-def bolgrot_turn(state: State, pattern_index: int | None = None) -> State:
-    if state.phase not in (Phase.BOLGROT, Phase.PLAYER):
-        return state
-
-    log = list(state.log)
-    fires, spawn_log = spawn_pending_fires(state)
-    log.extend(spawn_log)
-
-    pending: tuple[Coord, ...] = ()
-    if state.turn <= state.scenario.spawn_turns:
-        index = pattern_index if pattern_index is not None else (state.turn - 1) % len(state.scenario.spawn_patterns)
-        raw_pattern = state.scenario.spawn_patterns[index % len(state.scenario.spawn_patterns)]
-        pending, relocation_log = resolve_spawn_marks(state, raw_pattern, fires)
-        log.extend(relocation_log)
-        log.append(f"Bolgrot marks {len(pending)} fire spawn cells.")
-    else:
-        log.append("Bolgrot passes.")
-
-    return replace(
-        state,
-        phase=Phase.PLAYER,
-        fires=frozenset(fires),
-        pending_spawns=pending,
-        ap=state.scenario.player_ap,
-        spell_uses=(),
-        log=tuple(log),
-        last_move=None,
-    )
-
-
 def spawn_only(state: State) -> State:
     if state.phase not in (Phase.BOLGROT, Phase.PLAYER):
         return state
@@ -194,38 +149,6 @@ def spawn_pending_fires(state: State) -> tuple[set[Coord], tuple[str, ...]]:
     if skipped:
         log.append(f"{skipped} blocked pending fire spawns are skipped.")
     return fires, tuple(log)
-
-
-def resolve_spawn_marks(
-    state: State,
-    raw_pattern: tuple[Coord, ...],
-    current_fires: set[Coord],
-) -> tuple[tuple[Coord, ...], tuple[str, ...]]:
-    occupied = set(current_fires) | {state.player_pos, state.scenario.bolgrot_pos}
-    resolved: list[Coord] = []
-    log: list[str] = []
-    for pos in raw_pattern:
-        if not in_bounds(state.scenario, pos):
-            log.append(f"Warning: spawn mark {pos} is outside the playable map and is skipped.")
-            continue
-        if pos not in occupied and pos not in resolved:
-            resolved.append(pos)
-            continue
-        replacement = first_available_spawn_fallback(state.scenario, pos, occupied | set(resolved))
-        if replacement is None:
-            log.append(f"Warning: spawn mark {pos} is blocked and all two-cell fallback positions are blocked.")
-            continue
-        resolved.append(replacement)
-        log.append(f"Spawn mark {pos} is blocked; relocated to {replacement}.")
-    return tuple(resolved), tuple(log)
-
-
-def first_available_spawn_fallback(scenario: Scenario, pos: Coord, occupied: set[Coord]) -> Coord | None:
-    for direction in SPAWN_FALLBACK_DIRECTIONS:
-        candidate = add(pos, scale(direction, 2))
-        if in_bounds(scenario, candidate) and candidate not in occupied:
-            return candidate
-    return None
 
 
 def set_manual_spawns(state: State, spawns: list[Coord]) -> State:
@@ -270,17 +193,6 @@ def debug_edit(state: State, tool: str, pos: Coord) -> State:
         scenario = replace(state.scenario, bolgrot_pos=pos)
         return replace(state, scenario=scenario, last_move=None, log=state.log + (f"Debug moves Bolgrot to {pos}.",))
     return state
-
-
-def debug_restore_player_turn(state: State) -> State:
-    return replace(
-        state,
-        phase=Phase.PLAYER,
-        ap=state.scenario.player_ap,
-        spell_uses=(),
-        last_move=None,
-        log=state.log + ("Debug restores player turn AP.",),
-    )
 
 
 def player_action(state: State, action: dict[str, object]) -> State:
@@ -440,8 +352,8 @@ def priority_key(pos: Coord, target: Coord) -> tuple[int, int, int]:
 
 
 def maybe_win(state: State) -> State:
-    if state.phase == Phase.BOLGROT and state.turn > state.scenario.spawn_turns + 1 and not state.fires and not state.pending_spawns:
-        return replace(state, phase=Phase.WON, log=state.log + ("No fires remain after Bolgrot's active turns. Win.",))
+    if state.phase == Phase.BOLGROT and not state.fires and not state.pending_spawns:
+        return replace(state, phase=Phase.WON, log=state.log + ("No fires remain. Win.",))
     return state
 
 

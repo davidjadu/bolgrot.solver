@@ -1,12 +1,12 @@
 from bolgrot import server
-from bolgrot.engine import Phase, bolgrot_turn, initial_state, set_manual_spawns, spawn_only
+from bolgrot.engine import Phase, debug_edit, initial_state, set_manual_spawns, spawn_only
 from bolgrot.scenarios import DEFAULT_SCENARIO
 
 
 def test_mutate_records_history_when_state_changes() -> None:
     server.HISTORY = []
     old_state = initial_state(DEFAULT_SCENARIO)
-    new_state = bolgrot_turn(old_state)
+    new_state = debug_edit(old_state, "fire", (18, 13))
 
     result = server.mutate(old_state, new_state)
 

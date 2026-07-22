@@ -14,7 +14,7 @@ from .engine import (
     spawn_only,
 )
 from .scenarios import DEFAULT_SCENARIO
-from .solver import choose_strategy_action
+from .turn_search import choose_turn_search_action
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,23 +49,10 @@ class Handler(SimpleHTTPRequestHandler):
                 STATE = HISTORY.pop()
             self.send_json(serialize_app_state())
             return
-        if route == "/api/spawn":
-            STATE = mutate(STATE, spawn_only(STATE))
-            self.send_json(serialize_app_state())
-            return
-        if route == "/api/manual-spawns":
-            spawns = [tuple(pos) for pos in body.get("spawns", [])]
-            STATE = mutate(STATE, set_manual_spawns(STATE, spawns))
-            self.send_json(serialize_app_state())
-            return
         if route == "/api/debug-edit":
             pos = tuple(body.get("pos", ()))
             if len(pos) == 2:
                 STATE = mutate(STATE, debug_edit(STATE, str(body.get("tool", "")), pos))
-            self.send_json(serialize_app_state())
-            return
-        if route == "/api/action":
-            STATE = mutate(STATE, player_action(STATE, body))
             self.send_json(serialize_app_state())
             return
         if route == "/api/solve-turn":
@@ -114,7 +101,7 @@ def solve_player_turn(state):
     for _ in range(30):
         if current.phase.value != "player":
             break
-        action = choose_strategy_action(current, "turn_search")
+        action = choose_turn_search_action(current)
         next_state = player_action(current, action)
         moves.append(describe_solution_step(action, current, next_state))
         timeline.append(next_state)
