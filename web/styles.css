@@ -55,6 +55,24 @@ button:disabled {
   margin-bottom: 1.5rem;
 }
 
+.warning {
+  margin-bottom: 1.5rem;
+  border: 2px solid rgba(255, 207, 74, 0.8);
+  border-radius: 16px;
+  padding: 1rem 1.15rem;
+  color: #fff8d8;
+  background: rgba(120, 36, 20, 0.45);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.24);
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.warning strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 1.35rem;
+}
+
 .eyebrow,
 .status,
 .hint,
