@@ -318,8 +318,8 @@ h2 {
 }
 
 .manual-spawn {
-  border: 3px solid #ffffff;
-  background: rgba(255, 255, 255, 0.16);
+  border: 3px solid var(--spawn);
+  background: rgba(217, 92, 255, 0.14);
 }
 
 .side {
